@@ -6,6 +6,94 @@
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from ticketgen import config
 
+#Needed libraries to enforce constraint output to the JSON ticket format
+import json
+from lmformatenforcer import JsonSchemaParser
+from lmformatenforcer.integrations.transformers import build_transformers_prefix_allowed_tokens_fn
+
+class QwenClient: 
+
+    def __init__(self):
+
+        """
+        Initiates a QwenClient object by loading the Qwen tokenizer and language model from the local model directory.
+        It also initiates the contraint output following the ticket schema
+
+        This function is used to initialize Qwen before sending prompts and
+        generating engineering tickets to the model.
+        """
+
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            str(config.MODEL_DIR),
+            local_files_only=True
+        )
+
+        self.model = AutoModelForCausalLM.from_pretrained(
+            str(config.MODEL_DIR),
+            local_files_only=True,
+            torch_dtype="auto"
+        )
+
+        with open(config.TICKET_SCHEMA, "r", encoding="utf-8") as file:
+            #Open and store the ticket json schema
+            schema = json.load(file)
+
+        self.json_parser = JsonSchemaParser(schema)
+
+        self.prefix_allowed_tokens_fn = (
+            build_transformers_prefix_allowed_tokens_fn(
+                self.tokenizer,
+                self.json_parser
+            )
+        )
+
+
+    def generate_response(self, prompt):
+        """
+        Generates a response to the given prompt using the loaded Qwen model.
+
+        Args:
+            prompt (str): The input text sent to the model.
+
+        Returns:
+            str: The generated response from the model.
+        """
+
+        messages = [
+            {"role": "user", "content": prompt}
+        ]
+
+        inputs = self.tokenizer.apply_chat_template(
+            messages,
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt"
+        ).to(self.model.device)
+
+        outputs = self.model.generate(
+            **inputs,
+            max_new_tokens=200,
+            #constrains the generated tokens according to the ticket schema
+            prefix_allowed_tokens_fn=self.prefix_allowed_tokens_fn,
+        )
+
+        response = self.tokenizer.decode(
+            outputs[0][inputs["input_ids"].shape[-1]:],
+            skip_special_tokens=True
+        )
+
+        return response
+
+
+
+
+#--------------------------------------------------------------------------------------------
+#   HELLO
+#   This Function is legacy, do not need it but is still here in code cause maybe i will :))
+#   HELLO
+#--------------------------------------------------------------------------------------------
+
 def load_model():
     """
     Loads the Qwen tokenizer and language model from the local model directory.
@@ -30,3 +118,5 @@ def load_model():
     )
 
     return tokenizer, model
+
+

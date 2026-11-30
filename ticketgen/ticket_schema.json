@@ -1,0 +1,51 @@
+
+
+{
+    "type": "object",
+    "properties": {
+
+        "title": {
+            "type": "string",
+            "description": "A short and descriptive title for the engineering ticket."
+        },
+
+        "description": {
+            "type": "string",
+            "description": "A description of the requested change."
+        },
+
+        "files": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Relevant files in the codebase."
+        },
+
+        "tasks": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Specific implementation tasks."
+        },
+
+        "acceptance_criteria": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Conditions that must be satisfied for the ticket to be completed."
+        }
+    },
+
+    "required": [
+        "title",
+        "description",
+        "files",
+        "tasks",
+        "acceptance_criteria"
+    ],
+
+    "additionalProperties": false
+}

@@ -240,3 +240,6 @@ venv/
 outputs/
 data/
 .env
+
+# test files
+test_model.py
