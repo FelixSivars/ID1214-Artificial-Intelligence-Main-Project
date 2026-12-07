@@ -7,3 +7,4 @@ lm-format-enforcer>=0.10
 pytest>=8.0
 jsonschema
 lm-format-enforcer
+gitignore_filter
