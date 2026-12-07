@@ -5,3 +5,5 @@ huggingface_hub>=0.24
 jsonschema>=4.20
 lm-format-enforcer>=0.10
 pytest>=8.0
+jsonschema
+lm-format-enforcer
