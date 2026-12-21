@@ -8,6 +8,7 @@ from ticketgen import config
 
 #Needed libraries to enforce constraint output to the JSON ticket format
 import json
+import torch
 from lmformatenforcer import JsonSchemaParser
 from lmformatenforcer.integrations.transformers import build_transformers_prefix_allowed_tokens_fn
 
@@ -31,14 +32,19 @@ class QwenClient:
         self.model = AutoModelForCausalLM.from_pretrained(
             str(config.MODEL_DIR),
             local_files_only=True,
-            torch_dtype="auto"
-        )
+            dtype="auto"
+        ).to("cuda") #Now uses CUDA (aka the GPU) instead of CPU to run LLM which is much faster
+
+        #Print to check if cuda is available and also print the GPU model the program runs on
+        print("CUDA available:", torch.cuda.is_available())
+        print("Model device:", self.model.device)
+        print("Model dtype:", self.model.dtype)
 
         with open(config.TICKET_SCHEMA, "r", encoding="utf-8") as file:
             #Open and store the ticket json schema
-            schema = json.load(file)
+            self.schema = json.load(file)
 
-        self.json_parser = JsonSchemaParser(schema)
+        self.json_parser = JsonSchemaParser(self.schema)
 
         self.prefix_allowed_tokens_fn = (
             build_transformers_prefix_allowed_tokens_fn(
@@ -73,7 +79,9 @@ class QwenClient:
 
         outputs = self.model.generate(
             **inputs,
-            max_new_tokens=200,
+            max_new_tokens=1200,
+            #Enforcde repetition penalty after noticing that model repeated itself alot in the same response
+            repetition_penalty=1.1,
             #constrains the generated tokens according to the ticket schema
             prefix_allowed_tokens_fn=self.prefix_allowed_tokens_fn,
         )

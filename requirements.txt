@@ -1,10 +1,11 @@
-torch
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+torch==2.11.0+cu128
 transformers>=4.46.0,<5.0.0
 accelerate
 huggingface_hub
 jsonschema
 lm-format-enforcer
 pytest
-jsonschema
-lm-format-enforcer
 gitignore_filter
+cocoindex[sentence_transformers,lancedb]>=1.4,<2
