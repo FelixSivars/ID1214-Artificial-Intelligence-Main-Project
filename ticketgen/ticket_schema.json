@@ -1,51 +1,59 @@
 
 
 {
-    "type": "object",
-    "properties": {
+  "type": "object",
+  "properties": {
 
-        "title": {
-            "type": "string",
-            "description": "A short and descriptive title for the engineering ticket."
-        },
-
-        "description": {
-            "type": "string",
-            "description": "A description of the requested change."
-        },
-
-        "files": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": "Relevant files in the codebase."
-        },
-
-        "tasks": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": "Specific implementation tasks."
-        },
-
-        "acceptance_criteria": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": "Conditions that must be satisfied for the ticket to be completed."
-        }
+    "title": {
+      "type": "string",
+      "description": "Short, descriptive ticket title.",
+      "maxLength": 80
     },
 
-    "required": [
-        "title",
-        "description",
-        "files",
-        "tasks",
-        "acceptance_criteria"
-    ],
+    "description": {
+      "type": "string",
+      "description": "Concise explanation of what needs to be implemented and why.",
+      "maxLength": 450
+    },
 
-    "additionalProperties": false
+    "files": {
+      "type": "array",
+      "description": "Exact relevant file paths from the provided code.",
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "maxItems": 10
+    },
+
+    "tasks": {
+      "type": "array",
+      "description": "Ordered, concrete implementation steps.",
+      "items": {
+        "type": "string",
+        "maxLength": 250
+      },
+      "maxItems": 7
+    },
+
+    "acceptance_criteria": {
+      "type": "array",
+      "description": "Measurable conditions for completing the ticket.",
+      "items": {
+        "type": "string",
+        "maxLength": 180
+      },
+      "maxItems": 6
+    }
+
+  },
+
+  "required": [
+    "title",
+    "description",
+    "files",
+    "tasks",
+    "acceptance_criteria"
+  ],
+  "additionalProperties": false
 }
