@@ -22,13 +22,23 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated, AsyncIterator
 
+from ticketgen import config
+
+if config.LMS:
+    LM_STUDIO_BASE_URL = os.environ.get("LM_STUDIO_BASE_URL", "http://" + config.LMS_SERVER_API_HOST + "/v1")
+    os.environ.setdefault("OPENAI_API_BASE", LM_STUDIO_BASE_URL)
+    os.environ.setdefault("OPENAI_API_KEY", "lm-studio")
+
+# Stäng av CocoIndex användningsstatistik (måste sättas före importen).
+os.environ.setdefault("COCOINDEX_DISABLE_USAGE_TRACKING", "1")
+
 import cocoindex as coco
 from cocoindex.connectors import lancedb, localfs
 from cocoindex.ops.sentence_transformers import SentenceTransformerEmbedder
 from cocoindex.ops.text import RecursiveSplitter, detect_code_language
 from cocoindex.resources.file import PatternFilePathMatcher
 from numpy.typing import NDArray
-
+from cocoindex.ops.litellm import LiteLLMEmbedder
 
 """
 Cocoindex processes files and generates vector embeddings for code snippets
@@ -39,13 +49,20 @@ our query will also be embedded and LanceDB will match with similar embeddings
 stored in its DB, which will be our embedded code snippets 
 """
 
-INDEX_ROOT = pathlib.Path.home() / ".ticketgen" / "index"
+INDEX_ROOT = pathlib.Path(os.environ.get("TICKETGEN_INDEX_DIR", config.PROJECT_ROOT / ".cache" / "index"))
 TABLE_NAME = "code_embeddings"
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 LANCEDB_DB_PATH = "./lancedb_data"
 LANCE_DB = coco.ContextKey[lancedb.LanceAsyncConnection]("ticketgen_lance")
-EMBEDDER = coco.ContextKey[SentenceTransformerEmbedder]("ticketgen_embedder", detect_change=True ) #This automatically 
+
+#Select the embedding backend and model if LMS is enabled
+if config.LMS:
+    EMBEDDER = coco.ContextKey[LiteLLMEmbedder]("ticketgen_embedder", detect_change=True)
+    EMBED_MODEL = os.environ.get("TICKETGEN_EMBED_MODEL", f"openai/{config.LMS_EMBED}")
+else:
+    EMBEDDER = coco.ContextKey[SentenceTransformerEmbedder]("ticketgen_embedder", detect_change=True)
+    EMBED_MODEL = os.environ.get("TICKETGEN_EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
 #This will make sure we split files into code chunks, so we do not embedd to much
 #We initialize it globally as when i initialized it inside the _index_file() function, i did so for every instance, which took processing power 
@@ -101,9 +118,13 @@ def index_dir(codebase: pathlib.Path):
     folder_name = codebase.name
     return INDEX_ROOT / folder_name
 
+@lru_cache(maxsize=1)
 def embedder():
     """Returns the embedder model which you can transform strings to embeddings"""
-    return SentenceTransformerEmbedder(EMBED_MODEL)
+    if config.LMS:
+        return LiteLLMEmbedder(EMBED_MODEL)
+    else:
+        return SentenceTransformerEmbedder(EMBED_MODEL)
 
 def create_context(directory: pathlib.Path) -> coco.ContextProvider:
     """

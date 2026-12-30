@@ -42,11 +42,9 @@ def build_context(hits, max_chars=8_000):
     return "\n\n".join(blocks)
 
 
-def build_prompt(request, context):
+def build_system_prompt(context):
     """
-    This function builds the prompt that is used to instruct the Qwen LLM to 
-    analyse the user's request and provided code excerpts, then generate an 
-    engeneering ticket that follows the required JSON schema.
+    Returns the system prompt, used for LMS and for local AI prompt generation
     """
 
     return (
@@ -101,6 +99,17 @@ def build_prompt(request, context):
         "- Return only valid JSON matching the required schema.\n\n"
 
         f"Code excerpts:\n{context or '(no matching code found)'}\n\n"
+    )
+
+def build_prompt(context, request):
+    """
+    This function builds the prompt that is used to instruct the local Qwen LLM
+    to analyse the user's request and provided code excerpts, then generate an 
+    engeneering ticket that follows the required JSON schema.
+    """
+
+    return (
+        build_system_prompt(context) +
         f"User request:\n{request}"
     )
 

@@ -23,7 +23,7 @@
         "type": "string",
         "maxLength": 200
       },
-      "maxItems": 10
+      "maxItems": 3
     },
 
     "tasks": {

@@ -7,7 +7,6 @@ from ticketgen.context_builder import build_context, build_prompt, reprompt_faul
 from ticketgen.indexing.code_index import index_codebase
 from ticketgen.indexing.code_search import search
 from ticketgen.qwen_client import QwenClient
-from ticketgen.ticket_handler import filter_codebase_files
 from ticketgen.ticket_validator import validate_generated_ticket
 
 NUMBER_OF_RELEVANT_CODESNIPPETS = 8
@@ -58,7 +57,6 @@ def main():
 
     args = parse_args()
     validate_args(args)
-    filter_codebase_files(args.filepath)
 
     #Index the codebase (only changed files are processed again)
     print("Indexing codebase...")
